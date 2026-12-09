@@ -249,6 +249,50 @@ async function handleUnsubscribe(request, url, env) {
     });
 }
 
+// Temporary shared state for the unlisted /delivery-checklist page (one-off
+// use, not linked anywhere). Reuses the OPTOUTS namespace under a key that
+// can never collide with an opt-out email. Safe to delete this key (and the
+// route below, and delivery-checklist.html) once it's no longer needed.
+const CHECKLIST_KV_KEY = "__temp_delivery_checklist__";
+
+async function handleChecklistApi(request, url, env) {
+    if (!env.OPTOUTS) {
+        return json({ error: "Shared storage is not available." }, 503);
+    }
+    if (request.method === "GET" || request.method === "HEAD") {
+        const stored = await env.OPTOUTS.get(CHECKLIST_KV_KEY, { type: "json" });
+        if (request.method === "HEAD") {
+            return new Response(null, { status: 200, headers: JSON_HEADERS });
+        }
+        return json({ items: (stored && stored.items) || {} });
+    }
+    if (request.method !== "POST") {
+        return new Response("Method not allowed", {
+            status: 405,
+            headers: { allow: "GET, HEAD, POST", "cache-control": "no-store" }
+        });
+    }
+
+    let body;
+    try {
+        body = await request.json();
+    } catch (err) {
+        return json({ error: "That request could not be read." }, 400);
+    }
+    const itemId = typeof body.itemId === "string" ? body.itemId.trim() : "";
+    if (!itemId || itemId.length > 200) {
+        return json({ error: "A valid itemId is required." }, 400);
+    }
+    const note = typeof body.note === "string" ? body.note.slice(0, 2000) : "";
+    const checked = !!body.checked;
+
+    const stored = (await env.OPTOUTS.get(CHECKLIST_KV_KEY, { type: "json" })) || { items: {} };
+    stored.items[itemId] = { checked, note };
+    stored.updatedAt = new Date().toISOString();
+    await env.OPTOUTS.put(CHECKLIST_KV_KEY, JSON.stringify(stored));
+    return json({ items: stored.items });
+}
+
 function authoriseApi(request, env) {
     const expected = env.OPTOUT_API_TOKEN;
     if (!expected) {
@@ -364,12 +408,15 @@ export default {
             if (path === "/api/optouts") {
                 return await handleOptoutsApi(request, url, env);
             }
+            if (path === "/api/delivery-checklist") {
+                return await handleChecklistApi(request, url, env);
+            }
             if (path.startsWith(EMAIL_ASSET_PREFIX)) {
                 return await handleEmailAsset(request, env);
             }
         } catch (err) {
             const message = "Something went wrong. Please email andrew@macphersonventures.com and we'll take you off the list.";
-            if (path === "/api/optouts") {
+            if (path === "/api/optouts" || path === "/api/delivery-checklist") {
                 return json({ error: "Something went wrong." }, 500);
             }
             if (path === "/unsubscribe" && request.method === "POST") {
