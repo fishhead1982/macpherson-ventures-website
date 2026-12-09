@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Vehicle Delivery Checklist (shared)</title>
+<style>
+  :root {
+    --teal: #009494;
+    --slate: #3D4557;
+    --midnight: #2B303B;
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --border: #e1e4e9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--midnight);
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+  header {
+    background: var(--midnight);
+    color: #fff;
+    padding: 22px 20px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 22px; }
+  header p { margin: 0; color: #c9cdd4; font-size: 13px; }
+  .progress-shell {
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    height: 20px;
+    margin-top: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    background: var(--teal);
+    height: 100%;
+    width: 0%;
+    transition: width .4s ease;
+  }
+  .progress-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: #fff;
+  }
+  .sync-note { font-size: 12px; color: #8b93a1; margin: 10px 2px 18px; text-align: right; }
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-title {
+    background: var(--slate);
+    color: #fff;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-title .count { font-size: 12px; font-weight: 400; color: #cfd3da; }
+  .section-items { padding: 4px 0; }
+  .section-items.collapsed { display: none; }
+  .item {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 18px; height: 18px;
+    accent-color: var(--teal);
+    flex-shrink: 0;
+  }
+  .item-text { flex: 1; min-width: 0; }
+  .item-text label { font-size: 14px; line-height: 1.4; cursor: pointer; }
+  .item.checked .item-text label { color: #8b93a1; text-decoration: line-through; }
+  .note-input {
+    width: 100%;
+    margin-top: 6px;
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 30px;
+  }
+  .note-input:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+  footer { text-align: center; font-size: 12px; color: #9aa1ad; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Vehicle Delivery Checklist</h1>
+    <p>Shared checklist &mdash; everyone viewing this page sees the same ticks and notes update live.</p>
+    <div class="progress-shell">
+      <div class="progress-fill" id="progress-fill"></div>
+      <div class="progress-label" id="progress-label">0%</div>
+    </div>
+  </header>
+  <div class="sync-note" id="sync-note">Loading shared state&hellip;</div>
+  <div id="sections"></div>
+  <footer>Temporary page &mdash; for today's delivery only.</footer>
+</div>
+
+<script>
+const CHECKLIST_DATA = {"sections": [{"id": "verify-records", "title": "Pre-delivery records verification", "items": [{"id": "verify-records-check-name-address", "text": "Full name and address matching order details on paperwork"}, {"id": "verify-records-confirm-vin", "text": "VIN matching paperwork and dashboard display"}, {"id": "verify-records-check-about-screen", "text": "\"About\" screen (car icon bottom-right, then Software) showing correct model and VIN details"}, {"id": "verify-records-verify-monroney", "text": "Monroney sticker matching ordered configuration (trim, options)"}, {"id": "verify-records-check-owners-manual", "text": "Digital owner\u2019s manual accessible via touchscreen (Controls > Service)"}]}, {"id": "exterior-inspection", "title": "Exterior Inspection", "items": [{"id": "exterior-inspection-verify-body-color", "text": "Body color, interior color, and wheel type matching configured order"}, {"id": "exterior-inspection-inspect-paint-defects", "text": "Body exterior paint free of scratches, swirls, or uneven finish in good lighting"}, {"id": "exterior-inspection-inspect-underside", "text": "Vehicle underside (front and rear) free of scraping, dents, or damage under flashlight"}, {"id": "exterior-inspection-check-panel-alignment", "text": "Body panels (hood, doors, trunk) aligned with no large gaps"}, {"id": "exterior-inspection-inspect-wheel-rims", "text": "Wheel rims free of scratches, dents, or curb rash on all four wheels"}, {"id": "exterior-inspection-inspect-glass", "text": "All glass (windows, windshield, roof) free of distortion, scratches, or cracks"}, {"id": "exterior-inspection-check-windshield-trim", "text": "Windshield and trim properly installed with no gaps or loose edges"}, {"id": "exterior-inspection-inspect-roof-edges", "text": "Roof glass panel and rear window edges free of chips, misalignment, or sealant issues"}, {"id": "exterior-inspection-test-doors", "text": "All doors opening and closing smoothly without excessive effort or unusual noises"}, {"id": "exterior-inspection-check-hinge-paint", "text": "Paint in hidden areas like door hinges (doors fully open) free of overspray or defects"}, {"id": "exterior-inspection-test-liftgate", "text": "Power liftgate on trunk operating smoothly via button and key"}, {"id": "exterior-inspection-verify-water-guards", "text": "Water guards lining trunk (below rear windshield) intact and free of debris"}, {"id": "exterior-inspection-test-trunk-frunk", "text": "Trunk and frunk opening and closing smoothly manually and via touchscreen/key"}, {"id": "exterior-inspection-check-closed-paint", "text": "Paint in areas hidden when frunk and trunk closed consistent and defect-free"}, {"id": "exterior-inspection-check-towing-eye", "text": "Towing eye present in frunk storage compartment"}, {"id": "exterior-inspection-ensure-window-auto-close", "text": "Door windows auto-closing fully when doors shut (each door)"}, {"id": "exterior-inspection-check-front-bracket", "text": "Front license plate bracket included (if applicable per region)"}, {"id": "exterior-inspection-check-light-condensation", "text": "Front and rear exterior lights free of internal condensation or fogging"}, {"id": "exterior-inspection-inspect-weather-seals", "text": "Weather seals around door gaps and windows (all doors open) free of tears or poor adhesion"}, {"id": "exterior-inspection-check-frunk-drain", "text": "Frunk drain cap present and secure"}, {"id": "exterior-inspection-inspect-light-bars", "text": "Front and rear light bars showing consistent color and luminance across length"}, {"id": "exterior-inspection-inspect-bumper-camera", "text": "Front bumper camera clear with functional sprayer (if equipped)"}, {"id": "exterior-inspection-inspect-housings-condensation", "text": "Exterior light and camera housings free of internal condensation or water ingress"}, {"id": "exterior-inspection-check-paint-protection", "text": "Paint protection film or ceramic coating present if ordered"}]}, {"id": "interior-inspection", "title": "Interior Inspection", "items": [{"id": "interior-inspection-check-error-messages", "text": "Display screen free of error messages or warnings upon startup"}, {"id": "interior-inspection-test-sketchpad", "text": "Sketchpad launching from \"Toybox\" icon (bottom right) and running for a minute without phantom touches"}, {"id": "interior-inspection-test-emergency-release", "text": "Driver and passenger door emergency releases functioning with gentle pull"}, {"id": "interior-inspection-check-windows", "text": "All 4 windows opening and closing fully via controls"}, {"id": "interior-inspection-inspect-interior-upholstery", "text": "Seat upholstery, door surfaces, dash, headliner, and carpets (including frunk and trunk) free of stains, tears, or defects"}, {"id": "interior-inspection-check-clothing-hooks", "text": "Left and right clothing hooks operating smoothly and stable"}, {"id": "interior-inspection-check-seat-belts", "text": "All seat belts extending, retracting, and latching properly"}, {"id": "interior-inspection-check-rear-seats-fold", "text": "Rear seats folding down and locking securely"}, {"id": "interior-inspection-test-sound-system", "text": "Sound system with all speakers functioning (fade/balance adjusted to all four corners)"}, {"id": "interior-inspection-test-steering-wheel", "text": "Steering wheel position controls (up/down, in/out) adjusting smoothly"}, {"id": "interior-inspection-test-horn", "text": "Horn functioning when steering wheel center pressed"}, {"id": "interior-inspection-test-windshield-wipers", "text": "Windshield wipers operating at all speeds, including intermittent settings"}, {"id": "interior-inspection-test-rearview-camera", "text": "Rearview camera displaying clearly when shifted to reverse"}, {"id": "interior-inspection-check-side-mirrors", "text": "Side mirrors folding and positioning properly via controls"}, {"id": "interior-inspection-check-sun-visor", "text": "Sun-visors operating smoothly with mirrors in good condition (lighting if equipped)"}, {"id": "interior-inspection-check-rearview-mirror", "text": "Rearview mirror free of warping, distortion, or loose mounting"}, {"id": "interior-inspection-test-usb-ports", "text": "All USB ports (2 USB-C front, 2 USB-C rear) connecting with a device"}, {"id": "interior-inspection-test-wireless-charger", "text": "Wireless phone charger functioning with a compatible device"}, {"id": "interior-inspection-check-console-cover", "text": "Center console cover sliding smoothly and fitting securely"}, {"id": "interior-inspection-check-usb-drive", "text": "Tesla USB thumb drive installed in glove box for Sentry Mode/Dashcam"}, {"id": "interior-inspection-adjust-rearview-mirror", "text": "Rearview mirror adjustable in all directions and secure with gentle pull"}, {"id": "interior-inspection-test-hvac", "text": "Heating, ventilation, and air conditioning (HVAC) operating across all zones"}, {"id": "pairing-connectivity-check-roadside-kit", "text": "Emergency Roadside Kit present in sub-trunk with expected contents (if provided)"}]}, {"id": "lighting-inspection", "title": "Lighting Inspection", "items": [{"id": "lighting-inspection-vanity-mirror-lights", "text": "Vanity mirror lights operating when visors opened"}, {"id": "lighting-inspection-front-overhead-lights", "text": "Front overhead driver and passenger lights functioning on/off"}, {"id": "lighting-inspection-rear-overhead-lights", "text": "Rear overhead left and right-side lights operating"}, {"id": "lighting-inspection-ambient-lights", "text": "Ambient lights (interior glow) showing consistent illumination via settings"}, {"id": "lighting-inspection-foot-wells", "text": "Driver and passenger foot well lights functioning"}, {"id": "lighting-inspection-puddle-lights", "text": "Driver and passenger door puddle lights visible when doors opened"}, {"id": "lighting-inspection-middle-compartment-light", "text": "Console middle compartment light illuminating when opened"}, {"id": "lighting-inspection-rear-compartment-light", "text": "Console rear compartment light illuminating when accessed"}, {"id": "lighting-inspection-door-latch-lights", "text": "All door latch button lights illuminated"}, {"id": "lighting-inspection-window-button-lights", "text": "All door window button lights glowing consistently"}, {"id": "lighting-inspection-steering-wheel-lights", "text": "Steering wheel control lights (e.g., scroll wheels) visible"}, {"id": "lighting-inspection-glovebox", "text": "Glovebox light illuminating when compartment opened and closed"}, {"id": "lighting-inspection-frunk-light", "text": "Frunk light activating automatically when opened"}, {"id": "lighting-inspection-trunk-lights", "text": "Both trunk lights (2) operating when opened"}, {"id": "lighting-inspection-fog-lights", "text": "Fog lights functioning via touchscreen controls"}, {"id": "lighting-inspection-headlights", "text": "Headlights (low and high beam) bright and aligned"}, {"id": "lighting-inspection-front-park-lights", "text": "Front park lights operating in parking mode"}, {"id": "lighting-inspection-front-turn-signals", "text": "Front turn signal lights flashing properly"}, {"id": "lighting-inspection-side-turn-signals", "text": "Left and right-side turn signal lights on mirrors or fenders flashing"}, {"id": "lighting-inspection-rear-running-lights", "text": "Rear running lights illuminated constantly"}, {"id": "lighting-inspection-brake-lights", "text": "Brake lights activating when braking (with assistance)"}, {"id": "lighting-inspection-rear-turn-signals", "text": "Rear turn signal lights flashing properly"}, {"id": "lighting-inspection-sun-visor-lights", "text": "Sun visor driver and passenger lights (if equipped) operating when mirrors opened"}, {"id": "lighting-inspection-reverse-lights", "text": "Reverse lights activating when shifted to reverse"}]}, {"id": "charging-ability", "title": "Charging Ability Inspection", "items": [{"id": "charging-ability-check-charge-port-door", "text": "Charge port door opening and closing smoothly via touchscreen or key"}, {"id": "charging-ability-check-charge-port-light", "text": "Charge port indicator light showing proper status colors (e.g., green, white)"}, {"id": "charging-ability-ensure-accepts-charge", "text": "Vehicle accepting charge at Supercharger and Level 2 stations (if possible)"}, {"id": "charging-ability-verify-mobile-charger-present", "text": "Mobile charging kit physically present in trunk/sub-trunk compartment"}, {"id": "charging-ability-check-mobile-charging-kit", "text": "Mobile charging kit including 11772 adapter, NEMA 5-15 120v adapter, and Mobile Connector with cable"}, {"id": "charging-ability-test-mobile-charging", "text": "Mobile charging kit functioning with a 120v outlet"}, {"id": "charging-ability-test-12v-outlets", "text": "12V DC outlets in center console and trunk powering a compatible device"}]}, {"id": "pairing-connectivity", "title": "Pairing and Connectivity Inspection", "items": [{"id": "pairing-connectivity-test-key-cards", "text": "Both key cards unlocking and starting the vehicle"}, {"id": "pairing-connectivity-pair-smartphone", "text": "Smartphone paired over Bluetooth with phone key functionality working"}, {"id": "pairing-connectivity-test-tesla-app", "text": "Tesla app controlling remote lock/unlock, climate, and charge status"}]}]};
+
+const API = "/api/delivery-checklist";
+const POLL_MS = 2500;
+let state = { items: {} };
+let lastServerJson = "";
+const focusedNoteIds = new Set();
+
+function flatten() {
+  const all = [];
+  for (const section of CHECKLIST_DATA.sections) {
+    for (const item of section.items) all.push(item.id);
+  }
+  return all;
+}
+const ALL_IDS = flatten();
+
+function render() {
+  const container = document.getElementById("sections");
+  if (!container.dataset.built) {
+    container.innerHTML = CHECKLIST_DATA.sections.map((section, sIdx) => `
+      <div class="section">
+        <div class="section-title" data-toggle="${sIdx}">
+          <span>${section.title}</span>
+          <span class="count" id="count-${sIdx}"></span>
+        </div>
+        <div class="section-items" id="items-${sIdx}">
+          ${section.items.map(item => `
+            <div class="item" id="row-${item.id}">
+              <input type="checkbox" id="chk-${item.id}" data-id="${item.id}">
+              <div class="item-text">
+                <label for="chk-${item.id}">${item.text}</label>
+                <textarea class="note-input" placeholder="Add a note (optional)" data-id="${item.id}" rows="1"></textarea>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+    container.dataset.built = "1";
+
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener("change", () => onItemChange(cb.dataset.id, cb.checked, undefined));
+    });
+    container.querySelectorAll(".note-input").forEach(ta => {
+      ta.addEventListener("focus", () => focusedNoteIds.add(ta.dataset.id));
+      ta.addEventListener("blur", () => {
+        focusedNoteIds.delete(ta.dataset.id);
+        onItemChange(ta.dataset.id, undefined, ta.value);
+      });
+    });
+    container.querySelectorAll(".section-title").forEach(h => {
+      h.addEventListener("click", () => {
+        const idx = h.dataset.toggle;
+        document.getElementById(`items-${idx}`).classList.toggle("collapsed");
+      });
+    });
+  }
+
+  let checkedCount = 0;
+  CHECKLIST_DATA.sections.forEach((section, sIdx) => {
+    let sectionChecked = 0;
+    section.items.forEach(item => {
+      const rec = state.items[item.id] || {};
+      const cb = document.getElementById(`chk-${item.id}`);
+      const row = document.getElementById(`row-${item.id}`);
+      const ta = document.querySelector(`.note-input[data-id="${item.id}"]`);
+      if (cb && cb.checked !== !!rec.checked) cb.checked = !!rec.checked;
+      if (row) row.classList.toggle("checked", !!rec.checked);
+      if (ta && !focusedNoteIds.has(item.id) && ta.value !== (rec.note || "")) {
+        ta.value = rec.note || "";
+      }
+      if (rec.checked) { checkedCount++; sectionChecked++; }
+    });
+    const countEl = document.getElementById(`count-${sIdx}`);
+    if (countEl) countEl.textContent = `${sectionChecked}/${section.items.length}`;
+  });
+
+  const pct = Math.round((checkedCount / ALL_IDS.length) * 100);
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-label").textContent = pct + "%";
+}
+
+async function pull() {
+  try {
+    const res = await fetch(API, { cache: "no-store" });
+    if (!res.ok) throw new Error("bad response");
+    const data = await res.json();
+    const json = JSON.stringify(data.items || {});
+    if (json !== lastServerJson) {
+      state.items = data.items || {};
+      lastServerJson = json;
+      render();
+    }
+    document.getElementById("sync-note").textContent = "Synced — updates to this page appear for everyone within a couple of seconds.";
+  } catch (e) {
+    document.getElementById("sync-note").textContent = "Couldn't reach the shared checklist — retrying…";
+  }
+}
+
+async function onItemChange(id, checked, note) {
+  const current = state.items[id] || { checked: false, note: "" };
+  if (checked !== undefined) current.checked = checked;
+  if (note !== undefined) current.note = note;
+  state.items[id] = current;
+  render();
+  try {
+    await fetch(API, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ itemId: id, checked: current.checked, note: current.note })
+    });
+  } catch (e) { /* will reconcile on next poll */ }
+}
+
+pull();
+setInterval(pull, POLL_MS);
+</script>
+</body>
+</html>
